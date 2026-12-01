@@ -12,6 +12,7 @@ export default function NewJobPage() {
   const [error, setError] = useState("")
 
   const [title, setTitle] = useState("")
+  const [companyName, setCompanyName] = useState("")
   const [description, setDescription] = useState("")
   const [location, setLocation] = useState("")
   const [jobType, setJobType] = useState("full-time")
@@ -47,6 +48,7 @@ export default function NewJobPage() {
         salary_min: salaryMin ? parseInt(salaryMin) : null,
         salary_max: salaryMax ? parseInt(salaryMax) : null,
         apply_url: applyUrl || null,
+        company_name_override: companyName || null,
       }),
     })
     const data = await res.json()
@@ -72,6 +74,14 @@ export default function NewJobPage() {
             <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-white/40">Job title *</label>
             <input type="text" placeholder="e.g. Customer Service Advisor" value={title} onChange={e => setTitle(e.target.value)}
               className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-cyan-400/50 transition" />
+          </div>
+
+          {/* Company name override */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-white/40">Company name (optional)</label>
+            <input type="text" placeholder="Leave blank to use your account company name" value={companyName} onChange={e => setCompanyName(e.target.value)}
+              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder-white/30 outline-none focus:border-cyan-400/50 transition" />
+            <p className="mt-1 text-xs text-white/25">Use this when posting on behalf of another business</p>
           </div>
 
           {/* Location + type */}

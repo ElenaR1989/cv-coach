@@ -41,15 +41,18 @@ export async function POST(req: Request) {
   if (!employer) return NextResponse.json({ error: "No employer profile found" }, { status: 404 })
 
   const body = await req.json()
-  const { title, description, location, job_type, salary_min, salary_max, apply_url } = body
+  const { title, description, location, job_type, salary_min, salary_max, apply_url, company_name_override } = body
 
   if (!title || !description || !location) {
     return NextResponse.json({ error: "Title, description and location are required" }, { status: 400 })
   }
 
+  const insertData: Record<string, unknown> = { employer_id: employer.id, title, description, location, job_type, salary_min, salary_max, apply_url, status: "pending", is_active: false }
+  if (company_name_override) insertData.company_name = company_name_override
+
   const { data, error } = await supabaseAdmin
     .from("job_postings")
-    .insert({ employer_id: employer.id, title, description, location, job_type, salary_min, salary_max, apply_url, status: "pending", is_active: false })
+    .insert(insertData)
     .select()
     .single()
 

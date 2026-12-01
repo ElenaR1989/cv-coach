@@ -74,7 +74,7 @@ export default async function JobsPage() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
                       <h2 className="text-lg font-bold text-white">{job.title}</h2>
-                      <p className="text-sm text-cyan-400 font-medium mt-0.5">{job.employers?.company_name}</p>
+                      <p className="text-sm text-cyan-400 font-medium mt-0.5">{job.company_name || job.employers?.company_name}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{job.location}</span>
                         <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{jobTypeLabel[job.job_type] ?? job.job_type}</span>
