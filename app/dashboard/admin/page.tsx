@@ -405,7 +405,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                   <p className="text-xs text-white/40">Email all users or a specific person from hello@hire-flow.app.</p>
                 </div>
               </div>
-              <SendEmailForm allEmails={authUsers.map(u => u.email).filter(Boolean) as string[]} />
+              <SendEmailForm
+                allEmails={authUsers.map(u => u.email).filter(Boolean) as string[]}
+                employerEmails={authUsers.filter(u => u.email && employerUserIds.has(u.id)).map(u => u.email) as string[]}
+                jobSeekerEmails={authUsers.filter(u => u.email && !employerUserIds.has(u.id)).map(u => u.email) as string[]}
+              />
             </div>
           </div>
 

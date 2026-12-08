@@ -2,28 +2,38 @@
 
 import { useState } from "react"
 
+type Mode = "all" | "jobseekers" | "employers" | "single"
+
 type Props = {
   allEmails: string[]
+  jobSeekerEmails: string[]
+  employerEmails: string[]
 }
 
-export default function SendEmailForm({ allEmails }: Props) {
+export default function SendEmailForm({ allEmails, jobSeekerEmails, employerEmails }: Props) {
   const [subject, setSubject] = useState("")
   const [message, setMessage] = useState("")
-  const [mode, setMode] = useState<"all" | "single">("all")
+  const [mode, setMode] = useState<Mode>("all")
   const [singleEmail, setSingleEmail] = useState("")
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [resultMsg, setResultMsg] = useState("")
+
+  const recipientList = mode === "all" ? allEmails
+    : mode === "jobseekers" ? jobSeekerEmails
+    : mode === "employers" ? employerEmails
+    : [singleEmail.trim()]
+
+  const confirmLabel = mode === "all" ? `all ${allEmails.length} users`
+    : mode === "jobseekers" ? `${jobSeekerEmails.length} job seekers`
+    : mode === "employers" ? `${employerEmails.length} employers`
+    : singleEmail
 
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!subject.trim() || !message.trim()) return
     if (mode === "single" && !singleEmail.trim()) return
 
-    const confirmed = window.confirm(
-      mode === "all"
-        ? `Send to all ${allEmails.length} users?`
-        : `Send to ${singleEmail}?`
-    )
+    const confirmed = window.confirm(`Send to ${confirmLabel}?`)
     if (!confirmed) return
 
     setStatus("loading")
@@ -36,7 +46,7 @@ export default function SendEmailForm({ allEmails }: Props) {
         body: JSON.stringify({
           subject: subject.trim(),
           message: message.trim(),
-          recipients: mode === "single" ? [singleEmail.trim()] : [],
+          recipients: mode === "single" ? [singleEmail.trim()] : recipientList,
         }),
       })
       const data = await res.json()
@@ -57,17 +67,22 @@ export default function SendEmailForm({ allEmails }: Props) {
   }
 
   const inputClass = "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/25 outline-none transition focus:border-cyan-400/50 focus:bg-white/8"
+  const btnClass = (m: Mode) => `rounded-xl border px-4 py-2 text-sm font-medium transition ${mode === m ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-300" : "border-white/10 text-white/50 hover:text-white"}`
 
   return (
     <form onSubmit={handleSend} className="space-y-4">
       {/* Recipient mode */}
-      <div className="flex gap-2">
-        <button type="button" onClick={() => setMode("all")}
-          className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${mode === "all" ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-300" : "border-white/10 text-white/50 hover:text-white"}`}>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setMode("all")} className={btnClass("all")}>
           All users ({allEmails.length})
         </button>
-        <button type="button" onClick={() => setMode("single")}
-          className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${mode === "single" ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-300" : "border-white/10 text-white/50 hover:text-white"}`}>
+        <button type="button" onClick={() => setMode("jobseekers")} className={btnClass("jobseekers")}>
+          Job seekers ({jobSeekerEmails.length})
+        </button>
+        <button type="button" onClick={() => setMode("employers")} className={btnClass("employers")}>
+          Employers ({employerEmails.length})
+        </button>
+        <button type="button" onClick={() => setMode("single")} className={btnClass("single")}>
           Specific user
         </button>
       </div>
@@ -102,7 +117,7 @@ export default function SendEmailForm({ allEmails }: Props) {
         <button type="submit" disabled={status === "loading" || !subject.trim() || !message.trim()}
           style={{ backgroundColor: "#06b6d4", color: "#000" }}
           className="rounded-xl px-6 py-2.5 text-sm font-semibold transition hover:opacity-90 disabled:opacity-50">
-          {status === "loading" ? "Sending…" : mode === "all" ? `Send to all ${allEmails.length} users` : "Send email"}
+          {status === "loading" ? "Sending…" : `Send to ${confirmLabel}`}
         </button>
         {resultMsg && (
           <p className={`text-sm ${status === "success" ? "text-emerald-400" : "text-red-400"}`}>{resultMsg}</p>
