@@ -108,7 +108,7 @@ export default async function JobsPage() {
   const hireflowJobs: UnifiedJob[] = (dbJobs ?? []).map(job => ({
     id: job.id,
     title: job.title,
-    company: job.company_name || job.employers?.company_name || "Unknown",
+    company: (job as Record<string, unknown>).company_name as string || job.employers?.company_name || "HireFlow",
     location: job.location,
     job_type: job.job_type,
     salary: job.salary_min || job.salary_max
