@@ -468,14 +468,14 @@ export default function QuizClient({ autoStart = false }: { autoStart?: boolean 
                   <div className="mb-3 h-1.5 w-full rounded-full bg-white/10">
                     <div className="h-full rounded-full transition-all" style={{ width: `${r.match}%`, backgroundColor: i === 0 ? "#06b6d4" : "#8b5cf6" }} />
                   </div>
-                  <p className={`text-sm leading-6 ${!unlocked ? "blur-sm select-none text-white/60" : "text-white/60"}`}>{r.why}</p>
+                  <p className={`text-sm leading-6 text-white/60 ${!unlocked ? "blur-sm select-none" : ""}`}>{r.why}</p>
                 </div>
               ))}
             </div>
 
             {/* Unlock overlay */}
             {!unlocked && (
-              <div className="absolute inset-0 flex items-end justify-center pb-4">
+              <div className="absolute inset-0 flex items-end justify-center pb-4" style={{ background: "linear-gradient(to bottom, transparent 0%, #050816cc 30%, #050816f5 60%, #050816 100%)" }}>
                 <div className="mx-4 w-full max-w-md rounded-2xl border border-cyan-500/30 bg-[#050816]/95 backdrop-blur-md p-6 text-center shadow-2xl">
                   <div className="mb-2 text-2xl">🎯</div>
                   <h3 className="text-lg font-bold text-white mb-1">Your results are ready!</h3>
