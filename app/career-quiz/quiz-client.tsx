@@ -523,22 +523,37 @@ export default function QuizClient({ autoStart = false }: { autoStart?: boolean 
           })()}
 
           {unlocked && (
-            <div className="rounded-2xl border border-cyan-500/40 bg-gradient-to-b from-cyan-500/10 to-transparent p-6 mb-6 text-center">
-              <div className="mb-3 text-2xl">🎯</div>
-              <p className="font-bold text-white text-lg mb-1">
-                Your next step: build your CV for {results[0].title}
-              </p>
-              <p className="text-sm text-white/50 mb-5 max-w-xs mx-auto">
-                Create a free HireFlow account to tailor your CV to this role, practise interviews with AI, and track every application — all in one place.
-              </p>
-              <Link
-                href={`/signup?next=/career-quiz`}
-                style={{ backgroundColor: "#06b6d4", color: "#000" }}
-                className="inline-block rounded-xl px-8 py-3 text-sm font-bold transition hover:opacity-90 mb-3">
-                Create my free account →
-              </Link>
-              <p className="text-xs text-white/30">Free to start · No credit card · Takes 1 minute</p>
-            </div>
+            <>
+              <div className="rounded-2xl border border-white/10 bg-white/4 p-5 mb-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-400 mb-2">🔍 Jobs matching your result</p>
+                <p className="text-sm text-white/60 mb-4">
+                  We found live UK jobs for <strong className="text-white">{results[0].title}</strong> — search the jobs board now.
+                </p>
+                <Link
+                  href={`/jobs?q=${encodeURIComponent(results[0].title)}`}
+                  style={{ backgroundColor: "#06b6d4", color: "#000" }}
+                  className="inline-block rounded-xl px-6 py-2.5 text-sm font-bold transition hover:opacity-90">
+                  See {results[0].title} jobs →
+                </Link>
+              </div>
+
+              <div className="rounded-2xl border border-cyan-500/40 bg-gradient-to-b from-cyan-500/10 to-transparent p-6 mb-6 text-center">
+                <div className="mb-3 text-2xl">🎯</div>
+                <p className="font-bold text-white text-lg mb-1">
+                  Your next step: build your CV for {results[0].title}
+                </p>
+                <p className="text-sm text-white/50 mb-5 max-w-xs mx-auto">
+                  Create a free HireFlow account to tailor your CV to this role, practise interviews with AI, and track every application — all in one place.
+                </p>
+                <Link
+                  href={`/signup?next=/career-quiz`}
+                  style={{ backgroundColor: "#06b6d4", color: "#000" }}
+                  className="inline-block rounded-xl px-8 py-3 text-sm font-bold transition hover:opacity-90 mb-3">
+                  Create my free account →
+                </Link>
+                <p className="text-xs text-white/30">Free to start · No credit card · Takes 1 minute</p>
+              </div>
+            </>
           )}
 
           <div className="text-center">
