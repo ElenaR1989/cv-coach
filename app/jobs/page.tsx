@@ -167,7 +167,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Jobs board</h1>
-          <p className="text-white/50 mb-6">{allJobs.length > 0 ? `${allJobs.length} live jobs` : "Jobs matched to real career paths. Free to apply."}</p>
+          <p className="text-white/50 mb-6">Jobs matched to real career paths. Free to apply.</p>
 
           <form method="GET" className="flex flex-col sm:flex-row gap-2">
             <input
