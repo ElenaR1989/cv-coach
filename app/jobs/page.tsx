@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import Link from "next/link"
-import BrandLogo from "@/components/brand-logo"
+import DashboardNavbar from "@/components/dashboard-navbar"
 
 export const metadata = {
   title: "Jobs — HireFlow",
@@ -155,17 +155,10 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 
   return (
     <div className="min-h-screen bg-[#050816] text-white">
-      <div className="mx-auto max-w-3xl px-6 py-12">
-        <div className="flex items-center justify-between mb-10">
-          <Link href="/"><BrandLogo textClassName="font-semibold text-sm" /></Link>
-          <nav className="flex items-center gap-3 text-sm">
-            <Link href="/career-quiz" className="text-white/50 transition hover:text-white hidden sm:block">Career Quiz</Link>
-            <Link href="/dashboard" className="text-white/50 transition hover:text-white hidden sm:block">Dashboard</Link>
-            <Link href="/employer/signup" className="rounded-xl border border-white/15 px-4 py-2 text-white/60 transition hover:text-white">
-              Post a job →
-            </Link>
-          </nav>
-        </div>
+      <div className="mx-auto max-w-6xl px-6">
+        <DashboardNavbar />
+      </div>
+      <div className="mx-auto max-w-3xl px-6 py-8">
 
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Jobs board</h1>
