@@ -75,6 +75,18 @@ const questions = [
     options: [],
   },
   {
+    id: "experience",
+    section: "About you personally",
+    question: "How much work experience do you have overall?",
+    options: [
+      { label: "None — I'm just starting out", value: "0" },
+      { label: "Less than 1 year", value: "1" },
+      { label: "1–3 years", value: "3" },
+      { label: "3–5 years", value: "5" },
+      { label: "5+ years", value: "10" },
+    ],
+  },
+  {
     id: "blocker",
     section: "About you personally",
     question: "What's the main thing stopping you from getting there?",
@@ -85,6 +97,14 @@ const questions = [
       { label: "💸 Financial reasons — can't afford to study or take time off", value: "financial" },
       { label: "🤔 I'm not sure it's realistic for me", value: "doubt" },
     ],
+  },
+  {
+    id: "location",
+    section: "Finding you jobs",
+    question: "What town or city are you based in?",
+    freeText: true,
+    placeholder: "e.g. Sheffield, Manchester, DN15…",
+    options: [],
   },
 ]
 
@@ -524,18 +544,32 @@ export default function QuizClient({ autoStart = false }: { autoStart?: boolean 
 
           {unlocked && (
             <>
-              <div className="rounded-2xl border border-white/10 bg-white/4 p-5 mb-4">
-                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-400 mb-2">🔍 Jobs matching your result</p>
-                <p className="text-sm text-white/60 mb-4">
-                  We found live UK jobs for <strong className="text-white">{results[0].title}</strong> — search the jobs board now.
-                </p>
-                <Link
-                  href={`/jobs?q=${encodeURIComponent(results[0].title)}`}
-                  style={{ backgroundColor: "#06b6d4", color: "#000" }}
-                  className="inline-block rounded-xl px-6 py-2.5 text-sm font-bold transition hover:opacity-90">
-                  See {results[0].title} jobs →
-                </Link>
-              </div>
+              {(() => {
+                const exp = finalAnswers.experience ?? "0"
+                const loc = finalAnswers.location?.trim() ?? ""
+                const juniorExp = ["0", "1"].includes(exp)
+                const midExp = exp === "3"
+                let jobKeyword = results[0].title
+                if (juniorExp) jobKeyword = `${results[0].title} apprenticeship trainee entry`
+                else if (midExp) jobKeyword = `${results[0].title} junior`
+                const jobsUrl = `/jobs?q=${encodeURIComponent(jobKeyword)}${loc ? `&location=${encodeURIComponent(loc)}` : ""}`
+                const locationLabel = loc ? ` near ${loc}` : " across the UK"
+                const levelLabel = juniorExp ? "entry-level & apprenticeship" : midExp ? "junior & mid-level" : "experienced"
+                return (
+                  <div className="rounded-2xl border border-white/10 bg-white/4 p-5 mb-4">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-cyan-400 mb-2">🔍 Jobs matching your result</p>
+                    <p className="text-sm text-white/60 mb-4">
+                      Showing <strong className="text-white">{levelLabel} {results[0].title}</strong> jobs{locationLabel} — roles you can realistically apply for now.
+                    </p>
+                    <Link
+                      href={jobsUrl}
+                      style={{ backgroundColor: "#06b6d4", color: "#000" }}
+                      className="inline-block rounded-xl px-6 py-2.5 text-sm font-bold transition hover:opacity-90">
+                      See matching jobs →
+                    </Link>
+                  </div>
+                )
+              })()}
 
               <div className="rounded-2xl border border-cyan-500/40 bg-gradient-to-b from-cyan-500/10 to-transparent p-6 mb-6 text-center">
                 <div className="mb-3 text-2xl">🎯</div>
