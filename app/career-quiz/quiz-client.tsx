@@ -617,7 +617,7 @@ export default function QuizClient({ autoStart = false }: { autoStart?: boolean 
               Not sure what career<br />is right for you?
             </h1>
             <p className="mt-3 text-base text-white/60 leading-7 max-w-sm">
-              Answer 7 quick questions and get your <strong className="text-white">top 3 career matches</strong> — with real UK salary ranges.
+              Answer a few quick questions and get your <strong className="text-white">top 3 career matches</strong> — with real UK salary ranges and jobs near you.
             </p>
 
             {/* Social proof */}
