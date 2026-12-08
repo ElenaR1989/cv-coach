@@ -147,6 +147,30 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     supabaseAdmin.from("job_postings").select("id, title, is_active, status, location, job_type, created_at, employer_id, employers(company_name)").order("created_at", { ascending: false }),
   ])
 
+  // Fetch external job counts (best-effort, non-blocking)
+  let externalJobCount = 0
+  try {
+    const adzunaId = process.env.ADZUNA_APP_ID
+    const adzunaKey = process.env.ADZUNA_APP_KEY
+    const reedKey = process.env.REED_API_KEY
+    const [adzunaRes, reedRes] = await Promise.allSettled([
+      adzunaId && adzunaKey
+        ? fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/1?app_id=${adzunaId}&app_key=${adzunaKey}&results_per_page=1&content-type=application/json`, { next: { revalidate: 3600 } })
+        : Promise.resolve(null),
+      reedKey
+        ? fetch("https://www.reed.co.uk/api/1.0/search?resultsToTake=1", { headers: { Authorization: `Basic ${Buffer.from(`${reedKey}:`).toString("base64")}` }, next: { revalidate: 3600 } })
+        : Promise.resolve(null),
+    ])
+    if (adzunaRes.status === "fulfilled" && adzunaRes.value?.ok) {
+      const d = await adzunaRes.value.json()
+      externalJobCount += Math.min(d.count ?? 0, 40)
+    }
+    if (reedRes.status === "fulfilled" && reedRes.value?.ok) {
+      const d = await reedRes.value.json()
+      externalJobCount += Math.min(d.totalResults ?? 0, 40)
+    }
+  } catch { /* ignore */ }
+
   const authUsers: AuthUser[] = authUsersResult.data?.users ?? []
   const totalUsers = authUsers.length
   const totalApplications = applicationsResult.count ?? 0
@@ -356,7 +380,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           {/* Key numbers */}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard title="Total Users" value={totalUsers} subtext={`${usersThisPeriod} new in ${rangeDays}d`} icon="👥" accent="border-blue-500/20 bg-blue-500/8" />
-            <StatCard title="Employers" value={totalEmployers} subtext={`${activeJobPostings} active jobs`} icon="🏢" accent="border-rose-500/20 bg-rose-500/8" />
+            <StatCard title="Jobs Board" value={activeJobPostings + externalJobCount} subtext={`${activeJobPostings} HireFlow · ${externalJobCount} external`} icon="💼" accent="border-rose-500/20 bg-rose-500/8" />
             <StatCard title="Applications" value={totalApplications} subtext={`${applicationsThisPeriod} in last ${rangeDays}d`} icon="📨" accent="border-emerald-500/20 bg-emerald-500/8" />
             <StatCard title="Cover Letters" value={totalCoverLetters} subtext="Generated across users" icon="✍️" accent="border-amber-500/20 bg-amber-500/8" />
           </div>

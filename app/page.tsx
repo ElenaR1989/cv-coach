@@ -26,6 +26,9 @@ export default function HomePage() {
             </div>
 
             <nav className="flex flex-wrap items-center gap-3 text-sm text-white/80">
+              <Link href="/jobs" className="transition hover:text-white text-cyan-300">
+                🔍 Jobs Board
+              </Link>
               <Link href="/career-quiz" className="transition hover:text-white text-emerald-300">
                 🧭 Career Quiz
               </Link>
@@ -244,6 +247,7 @@ export default function HomePage() {
                 hello@hire-flow.app
               </a>
               <div className="flex gap-4">
+                <Link href="/jobs" className="transition hover:text-white">Jobs Board</Link>
                 <Link href="/about" className="transition hover:text-white">About</Link>
                 <Link href="/contact" className="transition hover:text-white">Contact</Link>
                 <Link href="/employers" className="transition hover:text-white">Employers</Link>
