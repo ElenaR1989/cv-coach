@@ -20,14 +20,22 @@ type UnifiedJob = {
   source: "hireflow" | "adzuna" | "reed"
 }
 
-async function fetchAdzunaJobs(): Promise<UnifiedJob[]> {
+async function fetchAdzunaJobs(keyword: string, location: string): Promise<UnifiedJob[]> {
   const appId = process.env.ADZUNA_APP_ID
   const appKey = process.env.ADZUNA_APP_KEY
   if (!appId || !appKey) return []
   try {
+    const params = new URLSearchParams({
+      app_id: appId,
+      app_key: appKey,
+      results_per_page: "40",
+      "content-type": "application/json",
+    })
+    if (keyword) params.set("what", keyword)
+    if (location) params.set("where", location)
     const res = await fetch(
-      `https://api.adzuna.com/v1/api/jobs/gb/search/1?app_id=${appId}&app_key=${appKey}&results_per_page=40&content-type=application/json`,
-      { next: { revalidate: 3600 } }
+      `https://api.adzuna.com/v1/api/jobs/gb/search/1?${params}`,
+      { next: { revalidate: keyword || location ? 600 : 3600 } }
     )
     if (!res.ok) return []
     const data = await res.json()
@@ -50,16 +58,19 @@ async function fetchAdzunaJobs(): Promise<UnifiedJob[]> {
   }
 }
 
-async function fetchReedJobs(): Promise<UnifiedJob[]> {
+async function fetchReedJobs(keyword: string, location: string): Promise<UnifiedJob[]> {
   const apiKey = process.env.REED_API_KEY
   if (!apiKey) return []
   try {
+    const params = new URLSearchParams({ resultsToTake: "40" })
+    if (keyword) params.set("keywords", keyword)
+    if (location) params.set("locationName", location)
     const credentials = Buffer.from(`${apiKey}:`).toString("base64")
     const res = await fetch(
-      "https://www.reed.co.uk/api/1.0/search?resultsToTake=40",
+      `https://www.reed.co.uk/api/1.0/search?${params}`,
       {
         headers: { Authorization: `Basic ${credentials}` },
-        next: { revalidate: 3600 },
+        next: { revalidate: keyword || location ? 600 : 3600 },
       }
     )
     if (!res.ok) return []
@@ -83,17 +94,33 @@ async function fetchReedJobs(): Promise<UnifiedJob[]> {
   }
 }
 
-export default async function JobsPage() {
+type JobsPageProps = {
+  searchParams: Promise<{ q?: string; location?: string }>
+}
+
+export default async function JobsPage({ searchParams }: JobsPageProps) {
+  const { q, location } = await searchParams
+  const keyword = q?.trim() ?? ""
+  const locationFilter = location?.trim() ?? ""
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: dbJobs } = await supabase
+  let dbQuery = supabase
     .from("job_postings")
     .select("*, employers(company_name, location, website)")
     .eq("status", "active")
     .order("created_at", { ascending: false })
 
-  const [adzunaJobs, reedJobs] = await Promise.all([fetchAdzunaJobs(), fetchReedJobs()])
+  if (keyword) dbQuery = dbQuery.ilike("title", `%${keyword}%`)
+  if (locationFilter) dbQuery = dbQuery.ilike("location", `%${locationFilter}%`)
+
+  const { data: dbJobs } = await dbQuery
+
+  const [adzunaJobs, reedJobs] = await Promise.all([
+    fetchAdzunaJobs(keyword, locationFilter),
+    fetchReedJobs(keyword, locationFilter),
+  ])
 
   const externalJobs: UnifiedJob[] = [...adzunaJobs, ...reedJobs]
 
@@ -136,7 +163,36 @@ export default async function JobsPage() {
 
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Jobs board</h1>
-          <p className="text-white/50">{allJobs.length > 0 ? `${allJobs.length} live jobs` : "Jobs matched to real career paths. Free to apply."}</p>
+          <p className="text-white/50 mb-6">{allJobs.length > 0 ? `${allJobs.length} live jobs` : "Jobs matched to real career paths. Free to apply."}</p>
+
+          <form method="GET" className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="text"
+              name="q"
+              defaultValue={keyword}
+              placeholder="Job title or keyword"
+              className="flex-1 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-cyan-500/50"
+            />
+            <input
+              type="text"
+              name="location"
+              defaultValue={locationFilter}
+              placeholder="City or postcode"
+              className="w-full sm:w-48 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-white/30 outline-none focus:border-cyan-500/50"
+            />
+            <button
+              type="submit"
+              style={{ backgroundColor: "#06b6d4", color: "#000" }}
+              className="rounded-xl px-6 py-2.5 text-sm font-bold transition hover:opacity-90 whitespace-nowrap"
+            >
+              Search
+            </button>
+            {(keyword || locationFilter) && (
+              <a href="/jobs" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm text-white/50 transition hover:text-white whitespace-nowrap">
+                Clear
+              </a>
+            )}
+          </form>
         </div>
 
         {allJobs.length === 0 ? (
