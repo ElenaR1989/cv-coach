@@ -195,6 +195,20 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
           </form>
         </div>
 
+        {/* Quiz nudge */}
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-violet-500/20 bg-violet-500/5 px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="text-2xl">🧭</span>
+            <div>
+              <p className="text-sm font-semibold text-white">Not sure what job is right for you?</p>
+              <p className="text-xs text-white/40">Take the 2-min quiz — we match you to roles you can realistically get.</p>
+            </div>
+          </div>
+          <Link href="/career-quiz" className="shrink-0 rounded-xl border border-violet-400/30 px-4 py-2 text-xs font-semibold text-violet-300 transition hover:bg-violet-500/10 whitespace-nowrap">
+            Take the quiz →
+          </Link>
+        </div>
+
         {allJobs.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-white/4 p-12 text-center">
             <p className="text-4xl mb-4">🚀</p>
