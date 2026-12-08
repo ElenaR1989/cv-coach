@@ -7,22 +7,95 @@ export const metadata = {
   description: "Browse jobs matched to your skills and career goals. Free to apply.",
 }
 
+type UnifiedJob = {
+  id: string
+  title: string
+  company: string
+  location: string
+  job_type: string
+  salary: string | null
+  description: string
+  apply_url: string
+  posted_at: string
+  source: "hireflow" | "adzuna" | "reed"
+}
+
+async function fetchAdzunaJobs(): Promise<UnifiedJob[]> {
+  const appId = process.env.ADZUNA_APP_ID
+  const appKey = process.env.ADZUNA_APP_KEY
+  if (!appId || !appKey) return []
+  try {
+    const res = await fetch(
+      `https://api.adzuna.com/v1/api/jobs/gb/search/1?app_id=${appId}&app_key=${appKey}&results_per_page=40&content-type=application/json`,
+      { next: { revalidate: 3600 } }
+    )
+    if (!res.ok) return []
+    const data = await res.json()
+    return (data.results ?? []).map((j: Record<string, unknown>) => ({
+      id: `adzuna-${j.id}`,
+      title: j.title as string,
+      company: (j.company as Record<string, string>)?.display_name ?? "Unknown",
+      location: (j.location as Record<string, unknown>)?.display_name as string ?? "UK",
+      job_type: "full-time",
+      salary: j.salary_min || j.salary_max
+        ? `£${Number(j.salary_min ?? 0).toLocaleString()} – £${Number(j.salary_max ?? 0).toLocaleString()}`
+        : null,
+      description: j.description as string ?? "",
+      apply_url: j.redirect_url as string ?? "",
+      posted_at: j.created as string ?? new Date().toISOString(),
+      source: "adzuna" as const,
+    }))
+  } catch {
+    return []
+  }
+}
+
+async function fetchReedJobs(): Promise<UnifiedJob[]> {
+  const apiKey = process.env.REED_API_KEY
+  if (!apiKey) return []
+  try {
+    const credentials = Buffer.from(`${apiKey}:`).toString("base64")
+    const res = await fetch(
+      "https://www.reed.co.uk/api/1.0/search?resultsToTake=40",
+      {
+        headers: { Authorization: `Basic ${credentials}` },
+        next: { revalidate: 3600 },
+      }
+    )
+    if (!res.ok) return []
+    const data = await res.json()
+    return (data.results ?? []).map((j: Record<string, unknown>) => ({
+      id: `reed-${j.jobId}`,
+      title: j.jobTitle as string,
+      company: j.employerName as string ?? "Unknown",
+      location: j.locationName as string ?? "UK",
+      job_type: "full-time",
+      salary: j.minimumSalary || j.maximumSalary
+        ? `£${Number(j.minimumSalary ?? 0).toLocaleString()} – £${Number(j.maximumSalary ?? 0).toLocaleString()}`
+        : null,
+      description: j.jobDescription as string ?? "",
+      apply_url: j.jobUrl as string ?? "",
+      posted_at: j.date as string ?? new Date().toISOString(),
+      source: "reed" as const,
+    }))
+  } catch {
+    return []
+  }
+}
+
 export default async function JobsPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  const { data: jobs } = await supabase
+  const { data: dbJobs } = await supabase
     .from("job_postings")
     .select("*, employers(company_name, location, website)")
     .eq("status", "active")
     .order("created_at", { ascending: false })
 
-  const formatSalary = (min: number | null, max: number | null) => {
-    if (!min && !max) return null
-    if (min && max) return `£${min.toLocaleString()} – £${max.toLocaleString()}`
-    if (min) return `From £${min.toLocaleString()}`
-    return `Up to £${max!.toLocaleString()}`
-  }
+  const [adzunaJobs, reedJobs] = await Promise.all([fetchAdzunaJobs(), fetchReedJobs()])
+
+  const externalJobs: UnifiedJob[] = [...adzunaJobs, ...reedJobs]
 
   const jobTypeLabel: Record<string, string> = {
     "full-time": "Full-time",
@@ -31,6 +104,25 @@ export default async function JobsPage() {
     "apprenticeship": "Apprenticeship",
     "volunteer": "Volunteer",
   }
+
+  const hireflowJobs: UnifiedJob[] = (dbJobs ?? []).map(job => ({
+    id: job.id,
+    title: job.title,
+    company: job.company_name || job.employers?.company_name || "Unknown",
+    location: job.location,
+    job_type: job.job_type,
+    salary: job.salary_min || job.salary_max
+      ? job.salary_min && job.salary_max
+        ? `£${Number(job.salary_min).toLocaleString()} – £${Number(job.salary_max).toLocaleString()}`
+        : job.salary_min ? `From £${Number(job.salary_min).toLocaleString()}` : `Up to £${Number(job.salary_max).toLocaleString()}`
+      : null,
+    description: job.description,
+    apply_url: job.apply_url || "",
+    posted_at: job.created_at,
+    source: "hireflow" as const,
+  }))
+
+  const allJobs = [...hireflowJobs, ...externalJobs]
 
   return (
     <div className="min-h-screen bg-[#050816] text-white">
@@ -44,14 +136,14 @@ export default async function JobsPage() {
 
         <div className="mb-8">
           <h1 className="text-3xl font-bold mb-2">Jobs board</h1>
-          <p className="text-white/50">Jobs matched to real career paths. Free to apply.</p>
+          <p className="text-white/50">{allJobs.length > 0 ? `${allJobs.length} live jobs` : "Jobs matched to real career paths. Free to apply."}</p>
         </div>
 
-        {!jobs || jobs.length === 0 ? (
+        {allJobs.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-white/4 p-12 text-center">
             <p className="text-4xl mb-4">🚀</p>
             <h2 className="text-lg font-bold mb-2">Jobs coming soon</h2>
-            <p className="text-sm text-white/40 mb-6 max-w-sm mx-auto">More employer vacancies are being added. In the meantime, search thousands of jobs from Adzuna, Reed, Jooble and Remotive using our Job Boards search.</p>
+            <p className="text-sm text-white/40 mb-6 max-w-sm mx-auto">More employer vacancies are being added. In the meantime, search thousands of jobs using our Job Boards search.</p>
             <div className="flex flex-wrap justify-center gap-3">
               <Link href="/dashboard/search"
                 style={{ backgroundColor: "#06b6d4", color: "#000" }}
@@ -66,45 +158,55 @@ export default async function JobsPage() {
             <p className="text-xs text-white/25 mt-6">Are you an employer? <Link href="/employer/signup" className="text-cyan-400 hover:underline">Post a job for free →</Link></p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {jobs.map(job => {
-              const salary = formatSalary(job.salary_min, job.salary_max)
-              return (
-                <Link key={job.id} href={`/jobs/${job.id}`} className="block rounded-2xl border border-white/10 bg-white/4 p-5 hover:border-cyan-500/40 hover:bg-white/6 transition cursor-pointer">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
+          <>
+            <div className="space-y-4">
+              {allJobs.map(job => (
+                <div key={job.id} className="block rounded-2xl border border-white/10 bg-white/4 p-5 hover:border-cyan-500/40 hover:bg-white/6 transition">
+                  <div className="flex-1">
+                    <div className="flex items-start justify-between gap-2">
                       <h2 className="text-lg font-bold text-white">{job.title}</h2>
-                      <p className="text-sm text-cyan-400 font-medium mt-0.5">{job.company_name || job.employers?.company_name}</p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{job.location}</span>
-                        <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{jobTypeLabel[job.job_type] ?? job.job_type}</span>
-                        {salary && <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-300">{salary}</span>}
-                      </div>
-                      <p className="mt-3 text-sm text-white/50 line-clamp-3">{job.description}</p>
+                      {job.source !== "hireflow" && (
+                        <span className="shrink-0 rounded-full bg-white/6 px-2 py-0.5 text-xs text-white/30">{job.source === "adzuna" ? "via Adzuna" : "via Reed"}</span>
+                      )}
                     </div>
+                    <p className="text-sm text-cyan-400 font-medium mt-0.5">{job.company}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{job.location}</span>
+                      <span className="rounded-full bg-white/8 px-3 py-1 text-xs text-white/50">{jobTypeLabel[job.job_type] ?? job.job_type}</span>
+                      {job.salary && <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-xs text-cyan-300">{job.salary}</span>}
+                    </div>
+                    <p className="mt-3 text-sm text-white/50 line-clamp-2">{job.description}</p>
                   </div>
                   <div className="mt-4 flex items-center justify-between">
                     <p className="text-xs text-white/25">
-                      Posted {new Date(job.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                      Posted {new Date(job.posted_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                     </p>
-                    {job.apply_url ? (
-                      <a href={job.apply_url} target="_blank" rel="noreferrer noopener"
-                        style={{ backgroundColor: "#06b6d4", color: "#000" }}
-                        className="rounded-xl px-5 py-2 text-sm font-bold transition hover:opacity-90">
-                        Apply now →
-                      </a>
-                    ) : (
+                    {job.source === "hireflow" && !job.apply_url ? (
                       <Link href={user ? `/dashboard` : `/signup`}
                         style={{ backgroundColor: "#06b6d4", color: "#000" }}
                         className="rounded-xl px-5 py-2 text-sm font-bold transition hover:opacity-90">
                         {user ? "Apply with HireFlow →" : "Sign up to apply →"}
                       </Link>
+                    ) : (
+                      <a href={job.apply_url} target="_blank" rel="noreferrer noopener"
+                        style={{ backgroundColor: "#06b6d4", color: "#000" }}
+                        className="rounded-xl px-5 py-2 text-sm font-bold transition hover:opacity-90">
+                        Apply now →
+                      </a>
                     )}
                   </div>
-                </Link>
-              )
-            })}
-          </div>
+                </div>
+              ))}
+            </div>
+            {externalJobs.length > 0 && (
+              <p className="mt-6 text-center text-xs text-white/20">
+                Jobs sourced from{" "}
+                <a href="https://www.adzuna.co.uk" target="_blank" rel="noreferrer" className="underline hover:text-white/40">Adzuna</a>
+                {" "}and{" "}
+                <a href="https://www.reed.co.uk" target="_blank" rel="noreferrer" className="underline hover:text-white/40">Reed</a>
+              </p>
+            )}
+          </>
         )}
 
         <div className="mt-10 text-center">
