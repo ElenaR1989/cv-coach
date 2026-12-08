@@ -156,9 +156,13 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
       <div className="mx-auto max-w-3xl px-6 py-12">
         <div className="flex items-center justify-between mb-10">
           <Link href="/"><BrandLogo textClassName="font-semibold text-sm" /></Link>
-          <Link href="/employer/signup" className="rounded-xl border border-white/15 px-4 py-2 text-sm text-white/60 transition hover:text-white">
-            Post a job →
-          </Link>
+          <nav className="flex items-center gap-3 text-sm">
+            <Link href="/career-quiz" className="text-white/50 transition hover:text-white hidden sm:block">Career Quiz</Link>
+            <Link href="/dashboard" className="text-white/50 transition hover:text-white hidden sm:block">Dashboard</Link>
+            <Link href="/employer/signup" className="rounded-xl border border-white/15 px-4 py-2 text-white/60 transition hover:text-white">
+              Post a job →
+            </Link>
+          </nav>
         </div>
 
         <div className="mb-8">
