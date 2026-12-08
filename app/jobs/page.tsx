@@ -28,17 +28,19 @@ async function fetchAdzunaJobs(keyword: string, location: string): Promise<Unifi
     const params = new URLSearchParams({
       app_id: appId,
       app_key: appKey,
-      results_per_page: "40",
+      results_per_page: "50",
       "content-type": "application/json",
     })
     if (keyword) params.set("what", keyword)
     if (location) params.set("where", location)
-    const res = await fetch(
-      `https://api.adzuna.com/v1/api/jobs/gb/search/1?${params}`,
-      { next: { revalidate: keyword || location ? 600 : 3600 } }
-    )
-    if (!res.ok) return []
-    const data = await res.json()
+    const revalidate = keyword || location ? 600 : 3600
+    const [res1, res2] = await Promise.all([
+      fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/1?${params}`, { next: { revalidate } }),
+      fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/2?${params}`, { next: { revalidate } }),
+    ])
+    const results1 = res1.ok ? (await res1.json()).results ?? [] : []
+    const results2 = res2.ok ? (await res2.json()).results ?? [] : []
+    const data = { results: [...results1, ...results2] }
     return (data.results ?? []).map((j: Record<string, unknown>) => ({
       id: `adzuna-${j.id}`,
       title: j.title as string,
@@ -62,7 +64,7 @@ async function fetchReedJobs(keyword: string, location: string): Promise<Unified
   const apiKey = process.env.REED_API_KEY
   if (!apiKey) return []
   try {
-    const params = new URLSearchParams({ resultsToTake: "40" })
+    const params = new URLSearchParams({ resultsToTake: "100" })
     if (keyword) params.set("keywords", keyword)
     if (location) params.set("locationName", location)
     const credentials = Buffer.from(`${apiKey}:`).toString("base64")
