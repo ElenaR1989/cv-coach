@@ -163,11 +163,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     ])
     if (adzunaRes.status === "fulfilled" && adzunaRes.value?.ok) {
       const d = await adzunaRes.value.json()
-      externalJobCount += Math.min(d.count ?? 0, 40)
+      externalJobCount += Math.min(d.count ?? 0, 100)
     }
     if (reedRes.status === "fulfilled" && reedRes.value?.ok) {
       const d = await reedRes.value.json()
-      externalJobCount += Math.min(d.totalResults ?? 0, 40)
+      externalJobCount += Math.min(d.totalResults ?? 0, 100)
     }
   } catch { /* ignore */ }
 
