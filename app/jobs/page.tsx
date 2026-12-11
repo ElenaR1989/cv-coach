@@ -100,13 +100,13 @@ async function fetchJoobleJobs(keyword: string, location: string): Promise<Unifi
   const apiKey = process.env.JOOBLE_API_KEY
   if (!apiKey) return []
   try {
-    const body: Record<string, string> = {}
-    if (keyword) body.keywords = keyword
+    const body: Record<string, string | number> = { resultsOnPage: 100 }
+    body.keywords = keyword || "jobs"
     if (location) body.location = location
     const res = await fetch(`https://jooble.org/api/${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, resultsOnPage: 100 }),
+      body: JSON.stringify(body),
       next: { revalidate: keyword || location ? 600 : 3600 },
     })
     if (!res.ok) return []

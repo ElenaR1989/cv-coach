@@ -162,7 +162,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         ? fetch("https://www.reed.co.uk/api/1.0/search?resultsToTake=1", { headers: { Authorization: `Basic ${Buffer.from(`${reedKey}:`).toString("base64")}` }, next: { revalidate: 3600 } })
         : Promise.resolve(null),
       joobleKey
-        ? fetch(`https://jooble.org/api/${joobleKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resultsOnPage: 1 }), next: { revalidate: 3600 } })
+        ? fetch(`https://jooble.org/api/${joobleKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ keywords: "jobs", resultsOnPage: 1 }), next: { revalidate: 3600 } })
         : Promise.resolve(null),
     ])
     if (adzunaRes.status === "fulfilled" && adzunaRes.value?.ok) {
