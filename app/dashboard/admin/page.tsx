@@ -153,12 +153,16 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     const adzunaId = process.env.ADZUNA_APP_ID
     const adzunaKey = process.env.ADZUNA_APP_KEY
     const reedKey = process.env.REED_API_KEY
-    const [adzunaRes, reedRes] = await Promise.allSettled([
+    const joobleKey = process.env.JOOBLE_API_KEY
+    const [adzunaRes, reedRes, joobleRes] = await Promise.allSettled([
       adzunaId && adzunaKey
         ? fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/1?app_id=${adzunaId}&app_key=${adzunaKey}&results_per_page=1&content-type=application/json`, { next: { revalidate: 3600 } })
         : Promise.resolve(null),
       reedKey
         ? fetch("https://www.reed.co.uk/api/1.0/search?resultsToTake=1", { headers: { Authorization: `Basic ${Buffer.from(`${reedKey}:`).toString("base64")}` }, next: { revalidate: 3600 } })
+        : Promise.resolve(null),
+      joobleKey
+        ? fetch(`https://jooble.org/api/${joobleKey}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resultsOnPage: 1 }), next: { revalidate: 3600 } })
         : Promise.resolve(null),
     ])
     if (adzunaRes.status === "fulfilled" && adzunaRes.value?.ok) {
@@ -168,6 +172,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     if (reedRes.status === "fulfilled" && reedRes.value?.ok) {
       const d = await reedRes.value.json()
       externalJobCount += Math.min(d.totalResults ?? 0, 100)
+    }
+    if (joobleRes.status === "fulfilled" && joobleRes.value?.ok) {
+      const d = await joobleRes.value.json()
+      externalJobCount += Math.min(d.totalCount ?? (d.jobs?.length ?? 0), 100)
     }
   } catch { /* ignore */ }
 
