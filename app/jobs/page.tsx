@@ -102,7 +102,7 @@ async function fetchJoobleJobs(keyword: string, location: string): Promise<Unifi
   try {
     const body: Record<string, string | number> = { resultsOnPage: 100 }
     body.keywords = keyword || "jobs"
-    body.location = location || "United Kingdom"
+    if (location) body.location = location
     const res = await fetch(`https://jooble.org/api/${apiKey}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
