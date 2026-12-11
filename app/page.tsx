@@ -57,27 +57,29 @@ export default function HomePage() {
         <section className="grid gap-10 py-10 lg:grid-cols-2 lg:items-center">
           <div>
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/10 px-3 py-1 text-xs text-cyan-300">
-              <span>Smart job application support</span>
+              <span>Free UK &amp; US jobs platform</span>
             </div>
 
             <h1 className="max-w-3xl text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-  Stop guessing your job applications. Start improving them.
-</h1>
+              Find jobs. Post jobs. Free.
+            </h1>
 
-<p className="mt-6 max-w-2xl text-lg leading-8 text-white/70">
-  Track every application, tailor your CV to real job descriptions, and understand exactly what you're missing — before you hit apply.
-</p>
-
-<p className="mt-4 text-sm text-white/50">
-  Built for job seekers who want clarity, not guesswork.
-</p>
+            <p className="mt-6 max-w-2xl text-lg leading-8 text-white/70">
+              Browse hundreds of live UK and US roles, or post your vacancy and reach job seekers today. Free career quiz, CV builder, and application tracking included.
+            </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
-                href="/dashboard"
+                href="/jobs"
                 className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-black transition hover:opacity-90"
               >
-                Start improving your applications
+                Browse jobs →
+              </Link>
+              <Link
+                href="/employer/signup"
+                className="rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Post a job free →
               </Link>
             </div>
             <p className="mt-4 text-xs text-white/40">
