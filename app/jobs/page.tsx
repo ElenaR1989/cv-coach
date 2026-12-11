@@ -17,7 +17,7 @@ type UnifiedJob = {
   description: string
   apply_url: string
   posted_at: string
-  source: "hireflow" | "adzuna" | "reed"
+  source: "hireflow" | "adzuna" | "reed" | "jooble"
 }
 
 async function fetchAdzunaJobs(keyword: string, location: string): Promise<UnifiedJob[]> {
@@ -96,6 +96,38 @@ async function fetchReedJobs(keyword: string, location: string): Promise<Unified
   }
 }
 
+async function fetchJoobleJobs(keyword: string, location: string): Promise<UnifiedJob[]> {
+  const apiKey = process.env.JOOBLE_API_KEY
+  if (!apiKey) return []
+  try {
+    const body: Record<string, string> = {}
+    if (keyword) body.keywords = keyword
+    if (location) body.location = location
+    const res = await fetch(`https://jooble.org/api/${apiKey}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, resultsOnPage: 100 }),
+      next: { revalidate: keyword || location ? 600 : 3600 },
+    })
+    if (!res.ok) return []
+    const data = await res.json()
+    return (data.jobs ?? []).map((j: Record<string, unknown>, i: number) => ({
+      id: `jooble-${i}-${j.title}`,
+      title: j.title as string ?? "",
+      company: j.company as string ?? "Unknown",
+      location: j.location as string ?? "UK",
+      job_type: "full-time",
+      salary: j.salary as string || null,
+      description: j.snippet as string ?? "",
+      apply_url: j.link as string ?? "",
+      posted_at: j.updated as string ?? new Date().toISOString(),
+      source: "jooble" as const,
+    }))
+  } catch {
+    return []
+  }
+}
+
 type JobsPageProps = {
   searchParams: Promise<{ q?: string; location?: string }>
 }
@@ -119,12 +151,13 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
 
   const { data: dbJobs } = await dbQuery
 
-  const [adzunaJobs, reedJobs] = await Promise.all([
+  const [adzunaJobs, reedJobs, joobleJobs] = await Promise.all([
     fetchAdzunaJobs(keyword, locationFilter),
     fetchReedJobs(keyword, locationFilter),
+    fetchJoobleJobs(keyword, locationFilter),
   ])
 
-  const externalJobs: UnifiedJob[] = [...adzunaJobs, ...reedJobs]
+  const externalJobs: UnifiedJob[] = [...adzunaJobs, ...reedJobs, ...joobleJobs]
 
   const jobTypeLabel: Record<string, string> = {
     "full-time": "Full-time",
@@ -235,7 +268,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-lg font-bold text-white">{job.title}</h2>
                       {job.source !== "hireflow" && (
-                        <span className="shrink-0 rounded-full bg-white/6 px-2 py-0.5 text-xs text-white/30">{job.source === "adzuna" ? "via Adzuna" : "via Reed"}</span>
+                        <span className="shrink-0 rounded-full bg-white/6 px-2 py-0.5 text-xs text-white/30">{job.source === "adzuna" ? "via Adzuna" : job.source === "reed" ? "via Reed" : "via Jooble"}</span>
                       )}
                     </div>
                     <p className="text-sm text-cyan-400 font-medium mt-0.5">{job.company}</p>
@@ -271,8 +304,10 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
               <p className="mt-6 text-center text-xs text-white/20">
                 Jobs sourced from{" "}
                 <a href="https://www.adzuna.co.uk" target="_blank" rel="noreferrer" className="underline hover:text-white/40">Adzuna</a>
-                {" "}and{" "}
+                {", "}
                 <a href="https://www.reed.co.uk" target="_blank" rel="noreferrer" className="underline hover:text-white/40">Reed</a>
+                {" and "}
+                <a href="https://jooble.org" target="_blank" rel="noreferrer" className="underline hover:text-white/40">Jooble</a>
               </p>
             )}
           </>
